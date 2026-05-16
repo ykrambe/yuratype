@@ -4,56 +4,113 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-YuraType is a typing speed test application. The current codebase is the **Phase 1 frontend** (solo typing test). The full planned stack per `RPD.md`:
-- **Frontend**: React + Vite (this directory: `frontend/`)
-- **Backend**: NestJS (not yet built)
-- **Real-time**: WebSockets via NestJS Gateway (Phase 2)
-- **Database**: MongoDB (Phase 2)
-- **Auth**: Google OAuth 2.0 + JWT (Phase 2)
+YuraType is a typing speed test application. Full planned stack per `RPD.md`:
+- **Frontend**: React + Vite (`frontend/`)
+- **Backend**: NestJS (`backend/`) — Phase 2a complete
+- **Real-time**: WebSockets via NestJS Gateway — Phase 2b (not yet built)
+- **Database**: MongoDB — Phase 2a complete (Mongoose)
+- **Auth**: Google OAuth 2.0 + JWT — Phase 2a complete
+
+## Current Status
+
+| Phase | Status | What's built |
+|-------|--------|-------------|
+| Phase 1 | ✅ Complete | Solo typing test (frontend only) |
+| Phase 2a | ✅ Complete | Google OAuth + JWT auth (backend + frontend) |
+| Phase 2b | 🔲 Next | Multiplayer rooms, WebSocket, live progress, leaderboard |
+| Phase 3+ | 🔲 Future | Tournaments, multi-language, global leaderboard |
+
+### Phase 2a — Before running the app
+
+Fill in `backend/.env` (copy from `backend/.env.example`):
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — from Google Cloud Console (authorized redirect URI: `http://localhost:3000/auth/google/callback`)
+- `JWT_SECRET` — any long random string
+- `MONGO_URI` — local MongoDB or Atlas connection string
 
 ## Commands
 
-All commands run from the `frontend/` directory:
-
+### Frontend (`frontend/`)
 ```bash
-npm run dev          # Start dev server (HMR on localhost:5173)
-npm run build        # Production build → dist/
-npm run lint         # ESLint with zero warnings allowed
-npm run test         # Run all tests once (Vitest)
-npm run test:watch   # Run tests in watch mode
+npm run dev          # Dev server on localhost:5173
+npm run build        # Production build
+npm run lint         # ESLint (zero warnings)
+npm run test         # All tests once (Vitest)
+npm run test:watch   # Watch mode
+npx vitest run src/utils/calculations.test.js  # Single file
 ```
 
-Run a single test file:
+### Backend (`backend/`)
 ```bash
-npx vitest run src/utils/calculations.test.js
+npm run start:dev    # Dev server on localhost:3000 (requires MongoDB + .env)
+npm run build        # TypeScript compile
+npm run test         # Unit tests (Jest) — no DB needed
 ```
 
 ## Architecture
 
-The app state lives entirely in the `useTypingTest` hook, which drives the UI via a single status machine: `idle → typing → finished`.
+### Frontend
+
+The app state lives in `useTypingTest` hook (idle → typing → finished). Auth state lives in `AuthContext`.
 
 ```
-App
-├── useTypingTest (hook) ← all game state
-│   ├── data/sentences.js    — SENTENCES pool + getRandomSentence()
-│   └── utils/calculations.js — buildChars(), computeResults()
-├── Header       — static logo/nav
-├── TypingArea   — renders chars with correct/incorrect/pending state; captures input
-└── Results      — displays wpm, cpm, accuracy, timeSeconds; reset button
+main.jsx (BrowserRouter)
+└── AuthProvider (fetches /auth/me on load)
+    ├── /login → LoginPage (Google OAuth button)
+    └── /app → ProtectedRoute → AppPage → App
+                                           ├── useTypingTest (hook)
+                                           ├── Header (shows user avatar + logout)
+                                           ├── TypingArea
+                                           └── Results
 ```
 
-**Key data flow:**
-- `buildChars(sentence, typed)` — converts sentence + current typed string into a `{char, status}[]` array rendered by `TypingArea`
-- Timer uses `requestAnimationFrame` for smooth live elapsed-time display; stored in a ref, not state
-- Test completes when `typed.length === sentence.length` (no submission key required)
+**Auth flow (frontend):**
+- `AuthProvider` calls `GET /auth/me` on mount with `credentials: 'include'`
+- `ProtectedRoute` redirects to `/login` while loading or if unauthenticated
+- `useAuth()` returns `{ user: null }` fallback outside a provider (keeps tests safe)
+- Logout: `POST /auth/logout` → clear user state → navigate to `/login`
 
-**CSS:** CSS Modules per component (e.g. `TypingArea.module.css`). Global styles in `src/index.css` and `src/App.css`.
+**CSS:** CSS Modules per component. Global styles in `src/index.css`.
 
-**Testing:** Vitest + Testing Library. Setup file at `src/test-setup.js`. Tests co-located with source files (`.test.js` / `.test.jsx`).
+**Testing:** Vitest + Testing Library. Tests co-located (`.test.js` / `.test.jsx`). 41 tests passing.
 
-## Planned Phases
+### Backend
 
-- **Phase 2**: Multiplayer rooms via WebSocket — room creation, join-by-code, live progress bars, leaderboard
-- **Phase 3+**: Tournaments, multi-language support, personal history/global leaderboard
+```
+backend/src/
+├── app.module.ts          — root: ConfigModule (global) + MongooseModule + AuthModule
+├── main.ts                — bootstrap: cookie-parser + CORS (credentials: true)
+├── users/
+│   ├── user.schema.ts     — Mongoose: googleId (unique), name, email, picture, timestamps
+│   ├── users.service.ts   — findOrCreate(profile) by googleId
+│   └── users.module.ts    — exports UsersService
+└── auth/
+    ├── google.strategy.ts — Passport Google OAuth 2.0
+    ├── jwt.strategy.ts    — Passport JWT (reads from 'jwt' HttpOnly cookie)
+    ├── auth.service.ts    — signJwt(user): signs { sub, name, email, picture }
+    ├── auth.controller.ts — GET /auth/google, GET /auth/google/callback, POST /auth/logout, GET /auth/me
+    └── auth.module.ts     — wires PassportModule + JwtModule (7d expiry) + strategies
+```
 
-See `RPD.md` for full WebSocket event spec and data model for Phase 2.
+**Auth flow (backend):**
+1. `GET /auth/google` → Passport redirects to Google
+2. `GET /auth/google/callback` → find/create user in MongoDB → sign JWT → set HttpOnly cookie → redirect to `FRONTEND_URL/app`
+3. `GET /auth/me` (JwtAuthGuard) → validates cookie → returns `{ id, name, email, picture }`
+
+**JWT cookie:** `httpOnly: true`, `sameSite: 'lax'`, `maxAge: 7 days`, `secure: true` in production.
+
+**Testing:** Jest + ts-jest. 3 unit tests (UsersService × 2, AuthService × 1). No DB required.
+
+## Design Docs
+
+- `RPD.md` — full product requirements including Phase 2b WebSocket event spec
+- `docs/superpowers/specs/2026-05-16-auth-design.md` — Phase 2a auth design
+- `docs/superpowers/plans/2026-05-16-phase2a-auth.md` — Phase 2a implementation plan
+
+## Next: Phase 2b
+
+Per `RPD.md`, Phase 2b requires:
+- NestJS WebSocket Gateway (`@nestjs/websockets`, `socket.io`)
+- Room/session system: create room (generates code), join by code
+- WebSocket events: `join_room`, `player_ready`, `race_start`, `typing_progress`, `player_progress`, `race_finish`
+- Frontend: room lobby UI, live progress bars per player, final leaderboard
+- All players type the same sentence; race ends when first player finishes
