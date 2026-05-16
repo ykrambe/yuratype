@@ -83,4 +83,119 @@ describe('RoomsService', () => {
       expect(service.setReady('XXXXXX', 'p1')).toBeNull();
     });
   });
+
+  describe('startRace', () => {
+    it('sets status to racing, assigns a sentence, and records raceStartedAt', () => {
+      const room = service.createRoom('host');
+      service.joinRoom(room.code, { userId: 'host', name: 'Host', picture: '', socketId: 's0' });
+      const result = service.startRace(room.code, 'host');
+      expect(result?.status).toBe('racing');
+      expect(result?.sentence.length).toBeGreaterThan(0);
+      expect(result?.raceStartedAt).not.toBeNull();
+    });
+
+    it('returns null if caller is not the host', () => {
+      const room = service.createRoom('host');
+      expect(service.startRace(room.code, 'nothost')).toBeNull();
+    });
+
+    it('returns null if room status is not waiting', () => {
+      const room = service.createRoom('host');
+      service.joinRoom(room.code, { userId: 'host', name: 'Host', picture: '', socketId: 's0' });
+      service.startRace(room.code, 'host');
+      expect(service.startRace(room.code, 'host')).toBeNull();
+    });
+  });
+
+  describe('updateProgress', () => {
+    let roomCode: string;
+
+    beforeEach(() => {
+      const room = service.createRoom('host');
+      roomCode = room.code;
+      service.joinRoom(roomCode, { userId: 'p1', name: 'Alice', picture: '', socketId: 's1' });
+      service.joinRoom(roomCode, { userId: 'p2', name: 'Bob', picture: '', socketId: 's2' });
+      service.startRace(roomCode, 'host');
+    });
+
+    it('updates player progress, wpm, and accuracy', () => {
+      const result = service.updateProgress(roomCode, 'p1', 50, 60, 95);
+      expect(result?.room.players.get('p1')?.progress).toBe(50);
+      expect(result?.room.players.get('p1')?.wpm).toBe(60);
+      expect(result?.room.players.get('p1')?.accuracy).toBe(95);
+      expect(result?.playerJustFinished).toBe(false);
+    });
+
+    it('sets playerJustFinished=true and firstFinish=true when first player reaches 100', () => {
+      const result = service.updateProgress(roomCode, 'p1', 100, 80, 98);
+      expect(result?.playerJustFinished).toBe(true);
+      expect(result?.firstFinish).toBe(true);
+      expect(result?.room.status).toBe('finished');
+    });
+
+    it('sets playerJustFinished=true and firstFinish=false for a subsequent finisher', () => {
+      service.updateProgress(roomCode, 'p1', 100, 80, 98);
+      const result = service.updateProgress(roomCode, 'p2', 100, 70, 95);
+      expect(result?.playerJustFinished).toBe(true);
+      expect(result?.firstFinish).toBe(false);
+    });
+
+    it('returns null if room status is waiting', () => {
+      const room = service.createRoom('host2');
+      service.joinRoom(room.code, { userId: 'px', name: 'X', picture: '', socketId: 'sx' });
+      expect(service.updateProgress(room.code, 'px', 50, 60, 95)).toBeNull();
+    });
+  });
+
+  describe('handleDisconnect', () => {
+    it('marks player as DNF and returns room and userId', () => {
+      const room = service.createRoom('host');
+      service.joinRoom(room.code, { userId: 'host', name: 'Host', picture: '', socketId: 'sh' });
+      service.joinRoom(room.code, { userId: 'p1', name: 'Alice', picture: '', socketId: 's1' });
+      service.startRace(room.code, 'host');
+      const { room: r, userId, hostDisconnectedWhileWaiting } = service.handleDisconnect('s1');
+      expect(userId).toBe('p1');
+      expect(r?.players.get('p1')?.finishedAt).toBe(-1);
+      expect(hostDisconnectedWhileWaiting).toBe(false);
+    });
+
+    it('deletes room and returns hostDisconnectedWhileWaiting=true when host disconnects while waiting', () => {
+      const room = service.createRoom('host');
+      service.joinRoom(room.code, { userId: 'host', name: 'Host', picture: '', socketId: 'sh' });
+      const { hostDisconnectedWhileWaiting } = service.handleDisconnect('sh');
+      expect(hostDisconnectedWhileWaiting).toBe(true);
+      expect(service.getRoom(room.code)).toBeNull();
+    });
+
+    it('returns null room if socketId is not found', () => {
+      const { room, userId } = service.handleDisconnect('unknown');
+      expect(room).toBeNull();
+      expect(userId).toBeNull();
+    });
+  });
+
+  describe('handleRematch', () => {
+    it('resets room to waiting and clears all player progress and ready state', () => {
+      const room = service.createRoom('host');
+      service.joinRoom(room.code, { userId: 'host', name: 'Host', picture: '', socketId: 'sh' });
+      service.joinRoom(room.code, { userId: 'p1', name: 'Alice', picture: '', socketId: 's1' });
+      service.setReady(room.code, 'p1');
+      service.startRace(room.code, 'host');
+      service.updateProgress(room.code, 'p1', 100, 80, 98);
+
+      const result = service.handleRematch(room.code, 'host');
+      expect(result?.status).toBe('waiting');
+      expect(result?.sentence).toBe('');
+      expect(result?.raceStartedAt).toBeNull();
+      const p1 = result?.players.get('p1')!;
+      expect(p1.progress).toBe(0);
+      expect(p1.finishedAt).toBeNull();
+      expect(p1.isReady).toBe(false);
+    });
+
+    it('returns null if caller is not the host', () => {
+      const room = service.createRoom('host');
+      expect(service.handleRematch(room.code, 'nothost')).toBeNull();
+    });
+  });
 });

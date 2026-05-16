@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { multiplayerSentences } from './sentences';
 
 export interface Player {
   userId: string;
@@ -55,10 +56,81 @@ export class RoomsService {
     return room;
   }
 
-  startRace(_code: string, _hostId: string): Room | null { throw new Error('not implemented'); }
-  updateProgress(_code: string, _userId: string, _progress: number, _wpm: number, _accuracy: number): { room: Room; firstFinish: boolean; playerJustFinished: boolean } | null { throw new Error('not implemented'); }
-  handleDisconnect(_socketId: string): { room: Room | null; userId: string | null; hostDisconnectedWhileWaiting: boolean } { throw new Error('not implemented'); }
-  handleRematch(_code: string, _hostId: string): Room | null { throw new Error('not implemented'); }
+  startRace(code: string, hostId: string): Room | null {
+    const room = this.rooms.get(code);
+    if (!room || room.hostId !== hostId || room.status !== 'waiting') return null;
+    room.sentence = multiplayerSentences[Math.floor(Math.random() * multiplayerSentences.length)];
+    room.status = 'racing';
+    room.raceStartedAt = Date.now();
+    return room;
+  }
+
+  updateProgress(
+    code: string,
+    userId: string,
+    progress: number,
+    wpm: number,
+    accuracy: number,
+  ): { room: Room; firstFinish: boolean; playerJustFinished: boolean } | null {
+    const room = this.rooms.get(code);
+    if (!room || room.status === 'waiting') return null;
+    const player = room.players.get(userId);
+    if (!player) return null;
+
+    player.progress = progress;
+    player.wpm = wpm;
+    player.accuracy = accuracy;
+
+    let firstFinish = false;
+    let playerJustFinished = false;
+
+    if (progress >= 100 && player.finishedAt === null) {
+      player.finishedAt = Date.now();
+      playerJustFinished = true;
+      if (room.status === 'racing') {
+        room.status = 'finished';
+        firstFinish = true;
+      }
+    }
+
+    return { room, firstFinish, playerJustFinished };
+  }
+
+  handleDisconnect(socketId: string): { room: Room | null; userId: string | null; hostDisconnectedWhileWaiting: boolean } {
+    for (const room of this.rooms.values()) {
+      for (const player of room.players.values()) {
+        if (player.socketId === socketId) {
+          const userId = player.userId;
+          player.finishedAt = -1;
+
+          if (room.hostId === userId && room.status === 'waiting') {
+            this.rooms.delete(room.code);
+            return { room, userId, hostDisconnectedWhileWaiting: true };
+          }
+
+          return { room, userId, hostDisconnectedWhileWaiting: false };
+        }
+      }
+    }
+    return { room: null, userId: null, hostDisconnectedWhileWaiting: false };
+  }
+
+  handleRematch(code: string, hostId: string): Room | null {
+    const room = this.rooms.get(code);
+    if (!room || room.hostId !== hostId) return null;
+
+    room.status = 'waiting';
+    room.sentence = '';
+    room.raceStartedAt = null;
+    for (const player of room.players.values()) {
+      player.isReady = false;
+      player.progress = 0;
+      player.wpm = 0;
+      player.accuracy = 100;
+      player.finishedAt = null;
+    }
+    return room;
+  }
 
   private generateCode(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
