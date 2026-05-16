@@ -26,13 +26,14 @@ export class AuthController {
       httpOnly: true,
       sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000,
+      secure: process.env.NODE_ENV === 'production',
     });
     res.redirect(this.configService.get<string>('FRONTEND_URL') + '/app');
   }
 
   @Post('logout')
   logout(@Res() res: Response) {
-    res.clearCookie('jwt');
+    res.clearCookie('jwt', { httpOnly: true, sameSite: 'lax' });
     res.json({ ok: true });
   }
 

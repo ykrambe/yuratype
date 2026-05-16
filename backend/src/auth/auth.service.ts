@@ -8,7 +8,7 @@ export class AuthService {
 
   signJwt(user: UserDocument): string {
     return this.jwtService.sign({
-      sub: user._id,
+      sub: user._id.toString(),
       name: user.name,
       email: user.email,
       picture: user.picture,
