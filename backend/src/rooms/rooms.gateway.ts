@@ -59,9 +59,10 @@ export class RoomsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('player_ready')
   handlePlayerReady(@ConnectedSocket() client: Socket) {
     const roomCode = this.getRoomCode(client);
-    if (!roomCode) return;
+    if (!roomCode) { client.emit('error', { message: 'Not in a room' }); return; }
     const room = this.roomsService.setReady(roomCode, client.data.user.sub);
-    if (room) this.server.to(roomCode).emit('room_state', this.serialize(room));
+    if (!room) { client.emit('error', { message: 'Cannot mark ready' }); return; }
+    this.server.to(roomCode).emit('room_state', this.serialize(room));
   }
 
   @SubscribeMessage('race_start')
@@ -82,7 +83,7 @@ export class RoomsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const roomCode = this.getRoomCode(client);
     if (!roomCode) return;
     const result = this.roomsService.updateProgress(roomCode, client.data.user.sub, payload.progress, payload.wpm, payload.accuracy);
-    if (!result) return;
+    if (!result) { client.emit('error', { message: 'Cannot update progress' }); return; }
     const { room, playerJustFinished } = result;
     this.server.to(roomCode).emit('player_progress', { players: Array.from(room.players.values()) });
     if (playerJustFinished) {
