@@ -20,6 +20,7 @@ export function useRoom(roomCode) {
   const [roomClosed, setRoomClosed] = useState(false)
 
   useEffect(() => {
+    setError(null)
     const socket = io(API_URL, { withCredentials: true })
     socketRef.current = socket
 
@@ -44,7 +45,10 @@ export function useRoom(roomCode) {
   const sendReady = useCallback(() => socketRef.current?.emit('player_ready'), [])
   const startRace = useCallback(() => socketRef.current?.emit('race_start'), [])
   const sendRematch = useCallback(() => socketRef.current?.emit('rematch'), [])
-  const leaveRoom = useCallback(() => socketRef.current?.disconnect(), [])
+  const leaveRoom = useCallback(() => {
+    socketRef.current?.disconnect()
+    setRoom(null)
+  }, [])
   const sendProgress = useRef(throttle((progress, wpm, accuracy) =>
     socketRef.current?.emit('typing_progress', { progress, wpm, accuracy }), 100)).current
 

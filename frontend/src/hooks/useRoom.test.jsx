@@ -76,4 +76,16 @@ describe('useRoom', () => {
     act(() => result.current.sendRematch())
     expect(mockSocket.emit).toHaveBeenCalledWith('rematch')
   })
+
+  it('marks disconnected player with finishedAt=-1 when player_disconnected fires', () => {
+    const { result } = renderHook(() => useRoom('ABC123'))
+    const players = [
+      { userId: 'p1', progress: 50, wpm: 40, finishedAt: null },
+      { userId: 'p2', progress: 30, wpm: 35, finishedAt: null },
+    ]
+    act(() => getHandler('room_state')?.({ code: 'ABC123', hostId: 'host1', status: 'racing', sentence: 'hi', players }))
+    act(() => getHandler('player_disconnected')?.({ userId: 'p1' }))
+    expect(result.current.room?.players.find((p) => p.userId === 'p1')?.finishedAt).toBe(-1)
+    expect(result.current.room?.players.find((p) => p.userId === 'p2')?.finishedAt).toBeNull()
+  })
 })
