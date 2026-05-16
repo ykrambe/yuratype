@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { multiplayerSentences } from './sentences';
 
 export interface Player {
   userId: string;
@@ -30,6 +29,3 @@ export class RoomsService {
     throw new Error('not implemented');
   }
 }
-
-// suppress unused import warning — sentences will be used in implementation
-void multiplayerSentences;
