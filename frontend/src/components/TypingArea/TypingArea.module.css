@@ -1,0 +1,65 @@
+.container {
+  position: relative;
+  width: 100%;
+  cursor: text;
+  padding: 2rem 0;
+}
+
+.sentence {
+  font-family: ui-monospace, monospace;
+  font-size: 1.5rem;
+  line-height: 2;
+  letter-spacing: 0.02em;
+  user-select: none;
+  word-break: break-word;
+}
+
+.char { position: relative; }
+
+.pending { color: #aaaaaa; }
+.correct { color: #1a1a1a; }
+.incorrect { color: #e05252; background: #fde8e8; }
+
+.cursor::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10%;
+  height: 80%;
+  width: 2px;
+  background: #ed9b85;
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.timer {
+  text-align: center;
+  margin-top: 1.5rem;
+  font-family: ui-monospace, monospace;
+  font-size: 1.25rem;
+  color: #888;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(250, 249, 245, 0.9);
+  font-size: 0.9rem;
+  color: #888;
+  border-radius: 8px;
+}
+
+.hiddenInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}

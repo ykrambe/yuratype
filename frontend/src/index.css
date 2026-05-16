@@ -1,0 +1,22 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #faf9f5;
+  --primary: #ed9b85;
+  --text: #1a1a1a;
+  --text-muted: #aaaaaa;
+  --error-fg: #e05252;
+  --error-bg: #fde8e8;
+  --font-sans: -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, monospace;
+}
+
+body {
+  background: var(--bg);
+  font-family: var(--font-sans);
+  color: var(--text);
+}

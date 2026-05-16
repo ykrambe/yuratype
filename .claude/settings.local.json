@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -o \"background[-: #]*[a-f0-9]\\\\{3,8\\\\}\" C:\\\\learn\\\\yuratype\\\\YuraType.html)",
+      "Bash(grep -o \"color: #[a-f0-9]\\\\{3,8\\\\}\" C:\\\\learn\\\\yuratype\\\\YuraType.html)",
+      "WebFetch(domain:api.anthropic.com)",
+      "Skill(superpowers:writing-plans)",
+      "Skill(superpowers:subagent-driven-development)",
+      "PowerShell(npm *)",
+      "Bash(npm test *)",
+      "Bash(Remove-Item -Recurse -Force node_modules -ErrorAction SilentlyContinue)",
+      "Bash(Remove-Item package-lock.json -ErrorAction SilentlyContinue)",
+      "Bash(npm install *)",
+      "Bash(npm list *)",
+      "Bash(npm run *)",
+      "Skill(superpowers:using-superpowers)",
+      "Bash(node *)",
+      "Bash(New-Item -ItemType Directory -Path \"C:\\\\learn\\\\yuratype\\\\src\\\\components\\\\Header\" -Force)",
+      "Bash(Out-Null)",
+      "Bash(Get-ChildItem -Path \"C:\\\\learn\\\\yuratype\\\\src\" -Recurse)",
+      "PowerShell(New-Item *)",
+      "Bash(dir C:\\\\learn\\\\yuratype *)",
+      "Bash(dir \"C:\\\\learn\\\\yuratype\\\\src\\\\components\")",
+      "Bash(dir \"C:\\\\learn\\\\yuratype\\\\src\")",
+      "Skill(superpowers:brainstorming)"
+    ]
+  }
+}
