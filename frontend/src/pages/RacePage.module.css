@@ -1,0 +1,111 @@
+.page {
+  max-width: 700px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.code {
+  font-size: 0.85rem;
+  color: #888;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.codeValue {
+  font-weight: bold;
+  color: #646cff;
+  letter-spacing: 0.15em;
+}
+
+/* Lobby */
+.lobby {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lobbyTitle {
+  font-size: 1.5rem;
+}
+
+.playerList {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.playerRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  background: #1a1a2e;
+  border-radius: 8px;
+  list-style: none;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.readyBadge {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: #4caf50;
+}
+
+.waitingBadge {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.btn {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #646cff;
+  color: #fff;
+}
+
+.btn:hover {
+  background: #535bf2;
+}
+
+.btn:disabled {
+  background: #444;
+  cursor: not-allowed;
+}
+
+/* Race */
+.race {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.progressList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* Closed */
+.closed {
+  text-align: center;
+  padding: 4rem;
+  color: #888;
+}
