@@ -16,8 +16,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<HomePage />} />
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<HomePage />} />
             <Route path="/app" element={<AppPage />} />
             <Route path="/rooms" element={<RoomsPage />} />
             <Route path="/rooms/:code" element={<RacePage />} />

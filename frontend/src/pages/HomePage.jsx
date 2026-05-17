@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Header } from '../components/Header/Header'
+import { useAuth } from '../context/AuthContext'
 
 const DEFAULT_HISTORY = [54, 62, 58, 71, 66, 74, 68, 79, 73, 81, 77, 84]
 
@@ -49,6 +50,7 @@ const COUNT_DEFAULTS = { time: 30, words: 25, quote: 'medium' }
 
 export default function HomePage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [mode, setMode] = useState('time')
   const [count, setCount] = useState(30)
   const [history] = useState(() => loadHistory() || DEFAULT_HISTORY)
@@ -61,6 +63,10 @@ export default function HomePage() {
   function handleModeChange(m) {
     setMode(m)
     setCount(COUNT_DEFAULTS[m])
+  }
+
+  function go(path) {
+    navigate(user ? path : '/login')
   }
 
   return (
@@ -112,9 +118,9 @@ export default function HomePage() {
           </section>
 
           <section className="row gap-12 wrap">
-            <button className="btn primary large" onClick={() => navigate('/app')}>Start solo →</button>
-            <button className="btn large" onClick={() => navigate('/rooms')}>Create room</button>
-            <button className="btn large" onClick={() => navigate('/rooms')}>Join with code</button>
+            <button className="btn primary large" onClick={() => go('/app')}>Start solo →</button>
+            <button className="btn large" onClick={() => go('/rooms')}>Create room</button>
+            <button className="btn large" onClick={() => go('/rooms')}>Join with code</button>
           </section>
 
           <section className="row gap-24 wrap">
