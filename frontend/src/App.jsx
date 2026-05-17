@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTypingTest } from './hooks/useTypingTest'
 import { Header } from './components/Header/Header'
 import { TypingArea } from './components/TypingArea/TypingArea'
@@ -5,6 +6,17 @@ import { Results } from './components/Results/Results'
 
 export default function App() {
   const { status, chars, typed, elapsedMs, results, handleInput, reset } = useTypingTest()
+
+  useEffect(() => {
+    if (status !== 'finished' || !results) return
+    try {
+      const prev = JSON.parse(localStorage.getItem('yuratype:history') || '[]')
+      const next = [...(Array.isArray(prev) ? prev : []), Math.round(results.wpm)].slice(-12)
+      localStorage.setItem('yuratype:history', JSON.stringify(next))
+      const tests = parseInt(localStorage.getItem('yuratype:tests') || '0', 10)
+      localStorage.setItem('yuratype:tests', String(tests + 1))
+    } catch {}
+  }, [status, results])
 
   return (
     <div className="shell">
