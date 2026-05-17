@@ -2,24 +2,22 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { useRoom } from '../hooks/useRoom'
 import { useAuth } from '../context/AuthContext'
+import { Header } from '../components/Header/Header'
 import { TypingArea } from '../components/TypingArea/TypingArea'
 import { PlayerProgress } from '../components/PlayerProgress/PlayerProgress'
 import { Leaderboard } from '../components/Leaderboard/Leaderboard'
 import { buildChars, computeResults } from '../utils/calculations'
-import styles from './RacePage.module.css'
 
 export default function RacePage() {
   const { code } = useParams()
   const { user } = useAuth()
   const { room, roomClosed, isHost, sendReady, startRace, sendRematch, sendProgress, leaveRoom } = useRoom(code)
 
-  // Typing state for the race
   const [typed, setTyped] = useState('')
   const [elapsedMs, setElapsedMs] = useState(0)
   const raceStartRef = useRef(null)
   const rafRef = useRef(null)
 
-  // Start the timer when race begins
   useEffect(() => {
     if (room?.status === 'racing' && !raceStartRef.current) {
       raceStartRef.current = Date.now()
@@ -32,7 +30,6 @@ export default function RacePage() {
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }
   }, [room?.status])
 
-  // Reset typing when rematch resets room to waiting
   useEffect(() => {
     if (room?.status === 'waiting') {
       setTyped('')
@@ -52,75 +49,153 @@ export default function RacePage() {
     sendProgress(progress, wpm, accuracy)
   }, [room?.sentence, sendProgress])
 
-  const handleRematch = useCallback(() => {
-    sendRematch()
-  }, [sendRematch])
+  const handleRematch = useCallback(() => { sendRematch() }, [sendRematch])
 
   if (roomClosed) {
-    return <div className={styles.closed}><p>Room was closed by the host.</p></div>
+    return (
+      <div className="shell">
+        <Header />
+        <main className="main">
+          <div style={{ textAlign: 'center', color: 'var(--text-dim)', padding: '4rem' }}>
+            <p>Room was closed by the host.</p>
+          </div>
+        </main>
+      </div>
+    )
   }
 
   if (!room) {
-    return <div className={styles.closed}><p>Connecting…</p></div>
+    return (
+      <div className="shell">
+        <Header />
+        <main className="main">
+          <div style={{ textAlign: 'center', color: 'var(--text-dim)', padding: '4rem' }}>
+            <p>Connecting…</p>
+          </div>
+        </main>
+      </div>
+    )
   }
 
   return (
-    <div className={styles.page}>
-      <p className={styles.code}>Room: <span className={styles.codeValue}>{code}</span></p>
+    <div className="shell">
+      <Header />
+      <main className="main top">
+        <div className="container">
 
-      {room.status === 'waiting' && (
-        <div className={styles.lobby}>
-          <h2 className={styles.lobbyTitle}>Lobby</h2>
-          <ul className={styles.playerList}>
-            {room.players.map((p) => (
-              <li key={p.userId} className={styles.playerRow}>
-                <img src={p.picture} alt={p.name} className={styles.avatar} />
-                <span>{p.name}</span>
-                {p.isReady
-                  ? <span className={styles.readyBadge}>Ready</span>
-                  : <span className={styles.waitingBadge}>Not ready</span>}
-              </li>
-            ))}
-          </ul>
-          <div className={styles.actions}>
-            <button className={styles.btn} onClick={sendReady}>Ready</button>
-            {isHost && (
-              <button className={styles.btn} onClick={startRace} disabled={room.players.length < 2}>
-                Start Race
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+          {room.status === 'waiting' && (
+            <div className="stack gap-32" style={{ maxWidth: 880 }}>
+              <div className="row between center wrap gap-12">
+                <div className="stack gap-6">
+                  <span className="eyebrow">
+                    <span className="dot" />lobby · room <strong>{code}</strong>
+                  </span>
+                  <h2 className="h2">Waiting for racers…</h2>
+                </div>
+                <div className="chip live">Lobby open</div>
+              </div>
 
-      {room.status === 'racing' && (
-        <div className={styles.race}>
-          <div className={styles.progressList}>
-            {room.players.map((p) => (
-              <PlayerProgress
-                key={p.userId}
-                player={p}
-                isCurrentUser={p.userId === user?.id}
+              <div className="card">
+                <div className="card-header">
+                  <h3 className="h3">Racers</h3>
+                  <span className="label">{room.players.length} / 4</span>
+                </div>
+                <div className="card-body stack gap-10">
+                  {room.players.map((p, i) => (
+                    <div
+                      key={p.userId}
+                      className={'lb-row' + (p.userId === user?.id ? ' you' : '')}
+                      style={{ gridTemplateColumns: '64px 1fr 120px' }}
+                    >
+                      <div className="medal">
+                        {['🐰', '🐱', '🐶', '🦆'][i] || `#${i + 1}`}
+                      </div>
+                      <div className="who">
+                        <div className="stack">
+                          <div className="nm">
+                            {p.name}
+                            {p.userId === user?.id && (
+                              <span className="dim" style={{ marginLeft: 8, fontSize: 12 }}>· you</span>
+                            )}
+                          </div>
+                          <div className="sub">
+                            {p.userId === room.hostId ? 'host' : p.isReady ? '✓ ready' : 'waiting…'}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="val">
+                        <div className="v" style={{
+                          fontSize: 13,
+                          color: p.isReady ? 'var(--success)' : 'var(--text-dim)',
+                        }}>
+                          {p.isReady ? '✓ ready' : '—'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="row gap-12 wrap">
+                <button className="btn large" onClick={sendReady}>Ready</button>
+                {isHost && (
+                  <button
+                    className="btn primary large"
+                    onClick={startRace}
+                    disabled={room.players.length < 2}
+                  >
+                    {room.players.length < 2 ? 'Waiting for racers…' : 'Start race →'}
+                  </button>
+                )}
+                <button className="btn danger" onClick={leaveRoom}>Leave</button>
+              </div>
+            </div>
+          )}
+
+          {room.status === 'racing' && (
+            <div className="stack gap-28" style={{ width: '100%' }}>
+              <span className="eyebrow">
+                <span className="dot" />race live · room <strong>{code}</strong>
+              </span>
+
+              <div className="card elevated">
+                <div className="card-header">
+                  <h3 className="h3">Live tracks</h3>
+                </div>
+                <div className="card-body stack gap-12">
+                  {room.players.map((p, i) => (
+                    <PlayerProgress
+                      key={p.userId}
+                      player={p}
+                      isCurrentUser={p.userId === user?.id}
+                      index={i}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <TypingArea
+                chars={buildChars(room.sentence, typed)}
+                typed={typed}
+                elapsedMs={elapsedMs}
+                status="typing"
+                onInput={handleInput}
               />
-            ))}
-          </div>
-          <TypingArea
-            chars={buildChars(room.sentence, typed)}
-            typed={typed}
-            elapsedMs={elapsedMs}
-            status="typing"
-            onInput={handleInput}
-          />
-        </div>
-      )}
+            </div>
+          )}
 
-      {room.status === 'finished' && (
-        <Leaderboard
-          leaderboard={room.leaderboard ?? []}
-          isHost={isHost}
-          onRematch={handleRematch}
-        />
-      )}
+          {room.status === 'finished' && (
+            <Leaderboard
+              leaderboard={room.leaderboard ?? []}
+              isHost={isHost}
+              onRematch={handleRematch}
+              currentUserId={user?.id}
+              roomCode={code}
+            />
+          )}
+
+        </div>
+      </main>
     </div>
   )
 }
