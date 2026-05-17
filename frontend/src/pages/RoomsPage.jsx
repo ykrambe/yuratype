@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import styles from './RoomsPage.module.css'
+import { Header } from '../components/Header/Header'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -29,21 +29,59 @@ export default function RoomsPage() {
   }
 
   return (
-    <div className={styles.container}>
-      <h1 className={styles.title}>Multiplayer</h1>
-      <button className={styles.createBtn} onClick={handleCreate}>Create Room</button>
-      <p className={styles.divider}>or</p>
-      <form className={styles.joinForm} onSubmit={handleJoin}>
-        <input
-          className={styles.input}
-          value={joinCode}
-          onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-          placeholder="Room code"
-          maxLength={6}
-        />
-        <button className={styles.joinBtn} type="submit">Join</button>
-      </form>
-      {error && <p className={styles.error}>{error}</p>}
+    <div className="shell">
+      <Header />
+      <main className="main top">
+        <div className="container">
+          <div className="stack gap-32" style={{ maxWidth: 640 }}>
+            <div className="stack gap-6">
+              <span className="eyebrow"><span className="dot" />multiplayer</span>
+              <h2 className="h2">Race with friends.</h2>
+            </div>
+
+            <div className="card elevated">
+              <div className="card-header">
+                <h3 className="h3">Create a room</h3>
+              </div>
+              <div className="card-body stack gap-16">
+                <p className="dim" style={{ fontSize: 14 }}>
+                  Start a new room and share the code with friends.
+                </p>
+                <div>
+                  <button className="btn primary large" onClick={handleCreate}>
+                    Create Room →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="div-label">or join an existing room</div>
+
+            <div className="card elevated">
+              <div className="card-header">
+                <h3 className="h3">Join a room</h3>
+              </div>
+              <div className="card-body stack gap-16">
+                <form onSubmit={handleJoin} className="stack gap-12">
+                  <input
+                    className="input code"
+                    placeholder="XXXXXX"
+                    value={joinCode}
+                    onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setError('') }}
+                    maxLength={6}
+                  />
+                  {error && (
+                    <div style={{ color: 'var(--error)', fontSize: 13 }}>{error}</div>
+                  )}
+                  <div>
+                    <button type="submit" className="btn primary large">Connect →</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   )
 }
