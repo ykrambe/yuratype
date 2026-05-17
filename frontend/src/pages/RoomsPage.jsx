@@ -33,7 +33,7 @@ export default function RoomsPage() {
       <Header />
       <main className="main top">
         <div className="container">
-          <div className="stack gap-32" style={{ maxWidth: 640 }}>
+          <div className="stack gap-32" style={{ maxWidth: 640, margin: '0 auto' }}>
             <div className="stack gap-6">
               <span className="eyebrow"><span className="dot" />multiplayer</span>
               <h2 className="h2">Race with friends.</h2>
@@ -79,6 +79,7 @@ export default function RoomsPage() {
                 </form>
               </div>
             </div>
+            <button className="btn ghost" onClick={() => navigate('/')}>← Back to home</button>
           </div>
         </div>
       </main>
