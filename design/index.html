@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>YuraType — type fast. race friends.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="engine.jsx"></script>
+<script type="text/babel" src="ui.jsx"></script>
+<script type="text/babel" src="screens.jsx"></script>
+
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "theme": "light",
+  "accent": "peach",
+  "mono": "IBM Plex Mono"
+}/*EDITMODE-END*/;
+
+// curated soft-pastel accents — peach, sage, lavender (+ blush, sky as bonuses)
+const ACCENTS = {
+  peach:    { main: '#ed9b85', text: '#b86d57', dark: '#f4ad97' },
+  sage:     { main: '#97b58e', text: '#5e7a55', dark: '#aac9a0' },
+  lavender: { main: '#b7a8d9', text: '#7e6db0', dark: '#c8b9e8' },
+  blush:    { main: '#e8a5b8', text: '#b06a82', dark: '#f0b8c8' },
+  sky:      { main: '#9bc4d8', text: '#5d8aa1', dark: '#aed3e6' },
+};
+
+const ACCENT_OPTIONS = [
+  ['#ed9b85', '#f4cab6'], // peach
+  ['#97b58e', '#cae3c0'], // sage
+  ['#b7a8d9', '#ddd1f0'], // lavender
+  ['#e8a5b8', '#f3c9d4'], // blush
+  ['#9bc4d8', '#cae5f0'], // sky
+];
+const ACCENT_KEY_BY_HEX = {
+  '#ed9b85': 'peach',
+  '#97b58e': 'sage',
+  '#b7a8d9': 'lavender',
+  '#e8a5b8': 'blush',
+  '#9bc4d8': 'sky',
+};
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  // theme application
+  React.useEffect(() => {
+    document.documentElement.dataset.theme = t.theme;
+  }, [t.theme]);
+
+  // accent application
+  React.useEffect(() => {
+    const a = ACCENTS[t.accent] || ACCENTS.peach;
+    const r = document.documentElement;
+    const main = t.theme === 'dark' ? a.dark : a.main;
+    r.style.setProperty('--accent', main);
+    r.style.setProperty('--accent-text', t.theme === 'dark' ? a.dark : a.text);
+    // build soft variants with consistent opacity
+    const hexToRgb = (h) => {
+      const n = h.replace('#', '');
+      return [parseInt(n.slice(0,2),16), parseInt(n.slice(2,4),16), parseInt(n.slice(4,6),16)];
+    };
+    const [rr, gg, bb] = hexToRgb(main);
+    r.style.setProperty('--accent-soft',   `rgba(${rr}, ${gg}, ${bb}, ${t.theme === 'dark' ? 0.20 : 0.14})`);
+    r.style.setProperty('--accent-softer', `rgba(${rr}, ${gg}, ${bb}, ${t.theme === 'dark' ? 0.10 : 0.06})`);
+  }, [t.accent, t.theme]);
+
+  // mono font
+  React.useEffect(() => {
+    document.documentElement.style.setProperty('--font-mono', `'${t.mono}', ui-monospace, monospace`);
+  }, [t.mono]);
+
+  const [route, setRoute] = React.useState('home');
+  const [mode, setMode] = React.useState('time');
+  const [count, setCount] = React.useState(30);
+  const [lastResult, setLastResult] = React.useState(null);
+  const [history, setHistory] = React.useState([]);
+  const [room, setRoom] = React.useState({ code: '', host: '' });
+  const [mpResult, setMpResult] = React.useState(null);
+
+  React.useEffect(() => {
+    if (mode === 'time'  && ![15, 30, 60, 120].includes(count)) setCount(30);
+    if (mode === 'words' && ![10, 25, 50, 100].includes(count)) setCount(25);
+    if (mode === 'quote' && !['short','medium','long'].includes(count)) setCount('medium');
+  }, [mode]);
+
+  const nav = React.useCallback((to) => {
+    if (to === 'mp-create' || to === 'mp-join') {
+      setRoom({ code: '', host: '' });
+      setMpResult(null);
+    }
+    setRoute(to);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const addHistory = React.useCallback((wpm) => {
+    setHistory((h) => [...h.slice(-11), wpm]);
+  }, []);
+
+  let screen = null;
+  switch (route) {
+    case 'home':
+      screen = <HomeScreen nav={nav} mode={mode} setMode={setMode} count={count} setCount={setCount} history={history} />;
+      break;
+    case 'solo-active':
+      screen = <SoloActiveScreen nav={nav} mode={mode} count={count} setLastResult={setLastResult} addHistory={addHistory} />;
+      break;
+    case 'solo-results':
+      screen = <SoloResultsScreen nav={nav} result={lastResult} history={history} />;
+      break;
+    case 'mp-create':
+      screen = <MpCreateScreen nav={nav} room={room} setRoom={setRoom} mode={mode} count={count} setMode={setMode} setCount={setCount} />;
+      break;
+    case 'mp-join':
+      screen = <MpJoinScreen nav={nav} setRoom={setRoom} />;
+      break;
+    case 'mp-lobby':
+      screen = <MpLobbyScreen nav={nav} room={room} mode={mode} count={count} />;
+      break;
+    case 'mp-race':
+      screen = <MpRaceScreen nav={nav} room={room} mode={mode} count={count} setMpResult={setMpResult} />;
+      break;
+    case 'mp-leaderboard':
+      screen = <MpLeaderboardScreen nav={nav} mpResult={mpResult} room={room} />;
+      break;
+    default:
+      screen = <div className="main"><div className="dim">404 — unknown route: {route}</div></div>;
+  }
+
+  const accentHex = (ACCENTS[t.accent] || ACCENTS.peach).main;
+
+  return (
+    <>
+      <div className="shell">
+        <Topbar onHome={() => nav('home')} route={route} theme={t.theme} setTheme={(v) => setTweak('theme', v)} />
+        {screen}
+      </div>
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme">
+          <TweakRadio label="Mode" value={t.theme}
+                      options={['light', 'dark']}
+                      onChange={(v) => setTweak('theme', v)} />
+          <TweakColor label="Accent" value={accentHex}
+                      options={ACCENT_OPTIONS}
+                      onChange={(v) => {
+                        const hex = Array.isArray(v) ? v[0] : v;
+                        const key = ACCENT_KEY_BY_HEX[hex] || 'peach';
+                        setTweak('accent', key);
+                      }} />
+        </TweakSection>
+        <TweakSection label="Typography">
+          <TweakSelect label="Typing font" value={t.mono}
+                       options={['IBM Plex Mono', 'JetBrains Mono', 'Geist Mono']}
+                       onChange={(v) => setTweak('mono', v)} />
+        </TweakSection>
+        <TweakSection label="Jump to screen">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            <TweakButton label="Home" onClick={() => nav('home')} secondary />
+            <TweakButton label="Solo test" onClick={() => nav('solo-active')} secondary />
+            <TweakButton label="Solo result" onClick={() => {
+              if (!lastResult) setLastResult({
+                wpm: 78, accuracy: 0.96, time: 30, keystrokes: 196, errors: 8,
+                history: Array.from({ length: 28 }, (_, i) => ({
+                  t: i + 1, wpm: 60 + Math.sin(i / 3) * 12 + i * 0.6, raw: 70,
+                })),
+              });
+              nav('solo-results');
+            }} secondary />
+            <TweakButton label="Create room" onClick={() => nav('mp-create')} secondary />
+            <TweakButton label="Join room" onClick={() => nav('mp-join')} secondary />
+            <TweakButton label="Lobby" onClick={() => { if (!room.code) setRoom({ code: 'K7-NV3X-MF', host: 'yura@local' }); nav('mp-lobby'); }} secondary />
+            <TweakButton label="Race" onClick={() => { if (!room.code) setRoom({ code: 'K7-NV3X-MF', host: 'yura@local' }); nav('mp-race'); }} secondary />
+            <TweakButton label="Leaderboard" onClick={() => {
+              if (!mpResult) setMpResult({
+                target: 'demo',
+                standings: [
+                  { name: 'axel.sys',   animal: '🐶', wpm: 91, accuracy: 98, time: 24.1, progress: 1 },
+                  { name: 'yura@local', animal: '🐰', wpm: 86, accuracy: 96, time: 25.8, progress: 1, you: true },
+                  { name: 'zhi.loops',  animal: '🦌', wpm: 78, accuracy: 94, time: 28.2, progress: 1 },
+                  { name: 'kira@n3t',   animal: '🐱', wpm: 76, accuracy: 92, time: 29.1, progress: 1 },
+                  { name: 'neo_404',    animal: '🦆', wpm: 54, accuracy: 88, time: 31.0, progress: 0.88 },
+                ],
+              });
+              if (!room.code) setRoom({ code: 'K7-NV3X-MF', host: 'yura@local' });
+              nav('mp-leaderboard');
+            }} secondary />
+          </div>
+        </TweakSection>
+      </TweaksPanel>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

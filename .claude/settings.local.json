@@ -22,7 +22,25 @@
       "Bash(dir C:\\\\learn\\\\yuratype *)",
       "Bash(dir \"C:\\\\learn\\\\yuratype\\\\src\\\\components\")",
       "Bash(dir \"C:\\\\learn\\\\yuratype\\\\src\")",
-      "Skill(superpowers:brainstorming)"
+      "Skill(superpowers:brainstorming)",
+      "Bash(npx jest *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(ls *)",
+      "Bash(cd C:\\\\\\\\learn\\\\\\\\yuratype\\\\\\\\backend)",
+      "Bash(Get-ChildItem -Path \"C:\\\\learn\\\\yuratype\\\\backend\\\\src\" -Recurse)",
+      "Bash(Select-Object -Property FullName)",
+      "Skill(superpowers:receiving-code-review)",
+      "Bash(git rm *)",
+      "Skill(superpowers:finishing-a-development-branch)",
+      "Bash(git -C C:/learn/yuratype add backend/src/rooms/rooms.service.ts backend/src/rooms/rooms.controller.ts)",
+      "Bash(git -C C:/learn/yuratype commit -m ' *)",
+      "Bash(New-Item -ItemType Directory -Force -Path \"frontend/src/components/PlayerProgress\")",
+      "Bash(New-Item -ItemType Directory -Force -Path \"frontend/src/components/Leaderboard\")",
+      "Bash(Write-Host \"Directories created\")",
+      "Bash(grep -oE \"--[a-z-]+\")",
+      "Skill(code-review:code-review)",
+      "Bash(xargs grep -l \"useTypingTest\\\\|generateText\")"
     ]
   }
 }
